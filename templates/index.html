@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BookTracker</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface2: #293548;
+  --surface3: #334155;
+  --border: #3f4f6a;
+  --primary: #818cf8;
+  --primary-dim: #4f46e5;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --muted2: #64748b;
+  --ebook: #22d3ee;
+  --audio: #fbbf24;
+  --success: #4ade80;
+  --danger: #f87171;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ── HEADER ── */
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 60px;
+}
+.logo {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: -0.3px;
+  flex-shrink: 0;
+}
+.logo span { color: var(--text); }
+
+/* ── STATS BAR ── */
+.stats-bar {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 24px;
+}
+.stats-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  gap: 28px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.stat {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.stat-value { font-size: 20px; font-weight: 700; color: var(--text); }
+.stat-label { font-size: 12px; color: var(--muted); }
+.stat-divider { width: 1px; height: 24px; background: var(--border); }
+
+/* ── MAIN ── */
+main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+}
+
+/* ── TOOLBAR ── */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.filter-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  border: 1px solid var(--border);
+}
+.tab {
+  padding: 5px 14px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.tab:hover { color: var(--text); background: var(--surface3); }
+.tab.active { background: var(--primary-dim); color: #fff; }
+
+.spacer { flex: 1; }
+
+.search-wrap { position: relative; }
+.search-wrap input {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 7px 14px 7px 34px;
+  font-size: 13px;
+  width: 200px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.search-wrap input:focus { border-color: var(--primary); }
+.search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: var(--radius-sm);
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s;
+}
+.btn-primary { background: var(--primary-dim); color: #fff; }
+.btn-primary:hover { background: #5b52e0; }
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { color: var(--text); background: var(--surface3); border-color: var(--muted2); }
+.btn-danger { background: #7f1d1d; color: var(--danger); border: 1px solid #991b1b; }
+.btn-danger:hover { background: #991b1b; }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+.btn-icon {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+  line-height: 1;
+  font-size: 16px;
+  transition: all 0.15s;
+}
+.btn-icon:hover { color: var(--text); background: var(--surface3); }
+
+/* ── BOOK GRID ── */
+.books-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 80px 20px;
+  color: var(--muted);
+}
+.empty-state svg { opacity: 0.3; margin-bottom: 16px; }
+.empty-state p { font-size: 15px; margin-bottom: 8px; color: var(--muted); }
+.empty-state small { font-size: 13px; color: var(--muted2); }
+
+/* ── BOOK CARD ── */
+.book-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  position: relative;
+}
+.book-card:hover {
+  border-color: var(--muted2);
+  box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+}
+.card-accent {
+  height: 4px;
+  width: 100%;
+}
+.card-body {
+  padding: 14px 16px 12px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  flex-shrink: 0;
+}
+.badge-ebook { background: rgba(34,211,238,0.15); color: var(--ebook); }
+.badge-audio { background: rgba(251,191,36,0.15); color: var(--audio); }
+.badge-done { background: rgba(74,222,128,0.15); color: var(--success); }
+.badge-not-started { background: rgba(148,163,184,0.12); color: var(--muted); }
+
+.card-menu-wrap { position: relative; flex-shrink: 0; }
+.card-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  z-index: 50;
+  min-width: 150px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+.card-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 14px;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 13px;
+  text-align: left;
+  transition: background 0.1s;
+}
+.card-menu button:hover { background: var(--border); }
+.card-menu button.danger { color: var(--danger); }
+
+.book-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.35;
+  -webkit-line-clamp: 2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.book-author { font-size: 12px; color: var(--muted); }
+
+.stars { display: flex; gap: 2px; cursor: pointer; }
+.star { font-size: 14px; color: var(--muted2); transition: color 0.1s; }
+.star.filled { color: #fbbf24; }
+.stars:hover .star { color: #fbbf24; }
+.stars .star:hover ~ .star { color: var(--muted2); }
+
+.progress-section { display: flex; flex-direction: column; gap: 5px; }
+.progress-bar-wrap {
+  height: 6px;
+  background: var(--surface3);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.4s ease;
+}
+.progress-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+.progress-pct { font-weight: 600; color: var(--text); }
+
+.book-notes {
+  font-size: 12px;
+  color: var(--muted);
+  font-style: italic;
+  -webkit-line-clamp: 2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-footer {
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ── SECTION HEADERS ── */
+.section-header {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 16px 0 10px;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-header::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── MODAL ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.overlay.open { opacity: 1; pointer-events: auto; }
+
+.modal {
+  background: var(--surface);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  transform: translateY(10px);
+  transition: transform 0.2s;
+}
+.overlay.open .modal { transform: translateY(0); }
+.modal-lg { max-width: 600px; }
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 0;
+}
+.modal-title { font-size: 17px; font-weight: 700; }
+.modal-close {
+  background: var(--surface3);
+  border: none;
+  color: var(--muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.modal-close:hover { background: var(--border); color: var(--text); }
+
+.modal-body { padding: 20px 24px; }
+.modal-footer {
+  padding: 12px 24px 20px;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+}
+
+/* ── FORM ── */
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group label { font-size: 12px; font-weight: 500; color: var(--muted); }
+.form-group input,
+.form-group select,
+.form-group textarea {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 9px 12px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s;
+  font-family: inherit;
+}
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus { border-color: var(--primary); }
+.form-group textarea { resize: vertical; min-height: 70px; }
+.form-group select option { background: var(--surface2); }
+
+.color-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+.color-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.color-swatch:hover { transform: scale(1.15); }
+.color-swatch.selected { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,0.4); }
+
+.form-hint { font-size: 11px; color: var(--muted2); margin-top: 2px; }
+
+/* ── SESSIONS LIST ── */
+.sessions-list { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
+.session-item {
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.session-date { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.session-amount { font-weight: 600; color: var(--text); font-size: 13px; }
+.session-notes { font-size: 12px; color: var(--muted); flex: 1; }
+.sessions-empty { text-align: center; color: var(--muted); padding: 24px; font-size: 13px; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted2); }
+
+/* ── TOAST ── */
+.toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  font-size: 13px;
+  color: var(--text);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  animation: slideIn 0.2s ease;
+  max-width: 280px;
+}
+.toast.success { border-color: #166534; background: #14532d; color: var(--success); }
+.toast.error { border-color: #991b1b; background: #7f1d1d; color: var(--danger); }
+@keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+
+/* ── INLINE EDIT PROGRESS ── */
+.progress-quick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.progress-quick input {
+  width: 70px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 4px 8px;
+  font-size: 13px;
+  outline: none;
+  text-align: center;
+}
+.progress-quick input:focus { border-color: var(--primary); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 600px) {
+  .stats-inner { gap: 16px; }
+  .form-row { grid-template-columns: 1fr; }
+  .toolbar { flex-direction: column; align-items: stretch; }
+  .filter-tabs { overflow-x: auto; }
+  .search-wrap input { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">Book<span>Tracker</span></div>
+    <div class="spacer"></div>
+    <button class="btn btn-primary" onclick="openAddBook()">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      Add Book
+    </button>
+  </div>
+</header>
+
+<div class="stats-bar">
+  <div class="stats-inner">
+    <div class="stat"><span class="stat-value" id="st-total">0</span><span class="stat-label">total</span></div>
+    <div class="stat-divider"></div>
+    <div class="stat"><span class="stat-value" id="st-reading" style="color:#818cf8">0</span><span class="stat-label">reading</span></div>
+    <div class="stat-divider"></div>
+    <div class="stat"><span class="stat-value" id="st-completed" style="color:#4ade80">0</span><span class="stat-label">completed</span></div>
+    <div class="stat-divider"></div>
+    <div class="stat"><span class="stat-value" id="st-pages">0</span><span class="stat-label">pages read</span></div>
+    <div class="stat-divider"></div>
+    <div class="stat"><span class="stat-value" id="st-hours">0</span><span class="stat-label">hrs listened</span></div>
+    <div class="stat-divider"></div>
+    <div class="stat"><span class="stat-value" id="st-rating">—</span><span class="stat-label">avg rating</span></div>
+  </div>
+</div>
+
+<main>
+  <div class="toolbar">
+    <div class="filter-tabs" id="filterTabs">
+      <button class="tab active" data-filter="all">All</button>
+      <button class="tab" data-filter="reading">Reading</button>
+      <button class="tab" data-filter="not_started">Not Started</button>
+      <button class="tab" data-filter="completed">Completed</button>
+      <button class="tab" data-filter="ebook">Ebooks</button>
+      <button class="tab" data-filter="audiobook">Audiobooks</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="search-wrap">
+      <svg class="search-icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="text" id="searchInput" placeholder="Search books..." oninput="renderBooks()">
+    </div>
+  </div>
+
+  <div class="books-grid" id="booksGrid"></div>
+</main>
+
+<!-- ── ADD / EDIT BOOK MODAL ── -->
+<div class="overlay" id="bookModal" onclick="handleOverlayClick(event,'bookModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="bookModalTitle">Add Book</div>
+      <button class="modal-close" onclick="closeModal('bookModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="bookForm" onsubmit="submitBook(event)" style="display:flex;flex-direction:column;gap:14px;">
+        <input type="hidden" id="bookId">
+        <div class="form-group">
+          <label>Title *</label>
+          <input type="text" id="bookTitle" required placeholder="e.g. Dune">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Author *</label>
+            <input type="text" id="bookAuthor" required placeholder="Frank Herbert">
+          </div>
+          <div class="form-group">
+            <label>Type</label>
+            <select id="bookType" onchange="updateLengthLabel()">
+              <option value="ebook">Ebook</option>
+              <option value="audiobook">Audiobook</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label id="lengthLabel">Total Pages *</label>
+            <input type="number" id="bookLength" required min="1" placeholder="412">
+          </div>
+          <div class="form-group">
+            <label id="progressLabel">Current Progress</label>
+            <input type="number" id="bookProgress" min="0" placeholder="0">
+            <span class="form-hint" id="progressHint">Pages already read</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Card Color</label>
+          <div class="color-picker" id="colorPicker">
+            <div class="color-swatch selected" style="background:#6366f1" data-color="#6366f1" onclick="selectColor(this)"></div>
+            <div class="color-swatch" style="background:#22d3ee" data-color="#22d3ee" onclick="selectColor(this)"></div>
+            <div class="color-swatch" style="background:#f59e0b" data-color="#f59e0b" onclick="selectColor(this)"></div>
+            <div class="color-swatch" style="background:#ec4899" data-color="#ec4899" onclick="selectColor(this)"></div>
+            <div class="color-swatch" style="background:#10b981" data-color="#10b981" onclick="selectColor(this)"></div>
+            <div class="color-swatch" style="background:#f97316" data-color="#f97316" onclick="selectColor(this)"></div>
+            <div class="color-swatch" style="background:#8b5cf6" data-color="#8b5cf6" onclick="selectColor(this)"></div>
+            <div class="color-swatch" style="background:#ef4444" data-color="#ef4444" onclick="selectColor(this)"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Notes / Description</label>
+          <textarea id="bookNotes" rows="3" placeholder="Optional notes about this book..."></textarea>
+        </div>
+        <div class="form-group" id="ratingGroup" style="display:none">
+          <label>Rating</label>
+          <div class="stars" id="formStars">
+            <span class="star" data-v="1" onclick="setFormRating(1)">★</span>
+            <span class="star" data-v="2" onclick="setFormRating(2)">★</span>
+            <span class="star" data-v="3" onclick="setFormRating(3)">★</span>
+            <span class="star" data-v="4" onclick="setFormRating(4)">★</span>
+            <span class="star" data-v="5" onclick="setFormRating(5)">★</span>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('bookModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="document.getElementById('bookForm').requestSubmit()">Save Book</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── LOG SESSION MODAL ── -->
+<div class="overlay" id="sessionModal" onclick="handleOverlayClick(event,'sessionModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="sessionModalTitle">Log Session</div>
+      <button class="modal-close" onclick="closeModal('sessionModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="sessionForm" onsubmit="submitSession(event)" style="display:flex;flex-direction:column;gap:14px;">
+        <input type="hidden" id="sessionBookId">
+        <div class="form-row">
+          <div class="form-group">
+            <label id="sessionAmountLabel">Pages Read</label>
+            <input type="number" id="sessionAmount" required min="1" placeholder="50">
+          </div>
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="sessionDate">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Notes (optional)</label>
+          <textarea id="sessionNotes" rows="2" placeholder="What did you think?"></textarea>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('sessionModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="document.getElementById('sessionForm').requestSubmit()">Log Session</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── SESSIONS HISTORY MODAL ── -->
+<div class="overlay" id="historyModal" onclick="handleOverlayClick(event,'historyModal')">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title" id="historyModalTitle">Reading History</div>
+      <button class="modal-close" onclick="closeModal('historyModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="sessions-list" id="sessionsList"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('historyModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const COLORS = ['#6366f1','#22d3ee','#f59e0b','#ec4899','#10b981','#f97316','#8b5cf6','#ef4444'];
+let books = [];
+let activeFilter = 'all';
+let formRating = 0;
+let selectedColor = '#6366f1';
+let historyBookId = null;
+
+// ── API helpers ──────────────────────────────────────────────
+const api = {
+  async get(url) {
+    const r = await fetch(url); return r.json();
+  },
+  async post(url, body) {
+    const r = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    return r.json();
+  },
+  async put(url, body) {
+    const r = await fetch(url, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    return r.json();
+  },
+  async del(url) {
+    const r = await fetch(url, { method:'DELETE' }); return r.json();
+  },
+};
+
+// ── Init ─────────────────────────────────────────────────────
+async function init() {
+  await loadBooks();
+  await loadStats();
+  document.getElementById('filterTabs').addEventListener('click', e => {
+    const tab = e.target.closest('.tab');
+    if (!tab) return;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    activeFilter = tab.dataset.filter;
+    renderBooks();
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.card-menu-wrap')) {
+      document.querySelectorAll('.card-menu').forEach(m => m.style.display = 'none');
+    }
+  });
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById('sessionDate').value = today;
+}
+
+async function loadBooks() {
+  books = await api.get('/api/books');
+  renderBooks();
+}
+
+async function loadStats() {
+  const s = await api.get('/api/stats');
+  document.getElementById('st-total').textContent = s.total;
+  document.getElementById('st-reading').textContent = s.reading;
+  document.getElementById('st-completed').textContent = s.completed;
+  document.getElementById('st-pages').textContent = s.pages_read.toLocaleString();
+  document.getElementById('st-hours').textContent = s.hours_listened;
+  document.getElementById('st-rating').textContent = s.avg_rating ? '★ ' + s.avg_rating : '—';
+}
+
+// ── Render ────────────────────────────────────────────────────
+function renderBooks() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  let filtered = books.filter(b => {
+    const matchFilter =
+      activeFilter === 'all' ? true :
+      activeFilter === 'ebook' ? b.type === 'ebook' :
+      activeFilter === 'audiobook' ? b.type === 'audiobook' :
+      b.status === activeFilter;
+    const matchSearch = !q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q);
+    return matchFilter && matchSearch;
+  });
+
+  const grid = document.getElementById('booksGrid');
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty-state">
+      <svg width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <p>No books found</p>
+      <small>${activeFilter === 'all' ? 'Add your first book to get started.' : 'Try a different filter.'}</small>
+    </div>`;
+    return;
+  }
+
+  // Group: in-progress and not_started first, completed at bottom
+  const active = filtered.filter(b => b.status !== 'completed');
+  const done   = filtered.filter(b => b.status === 'completed');
+
+  let html = active.map(b => bookCard(b)).join('');
+  if (done.length) {
+    html += `<div class="section-header">Completed (${done.length})</div>`;
+    html += done.map(b => bookCard(b)).join('');
+  }
+  grid.innerHTML = html;
+}
+
+function fmtProgress(b) {
+  if (b.type === 'audiobook') {
+    const curH = Math.floor(b.current_progress / 60), curM = b.current_progress % 60;
+    const totH = Math.floor(b.total_length / 60), totM = b.total_length % 60;
+    const cur = curH ? `${curH}h ${curM}m` : `${curM}m`;
+    const tot = totH ? `${totH}h ${totM}m` : `${totM}m`;
+    return { cur, tot, unit: 'min' };
+  }
+  return { cur: `p.${b.current_progress}`, tot: `${b.total_length} pages`, unit: 'pages' };
+}
+
+function bookCard(b) {
+  const pct = Math.round((b.current_progress / b.total_length) * 100);
+  const { cur, tot } = fmtProgress(b);
+  const typeBadge = b.type === 'ebook'
+    ? '<span class="badge badge-ebook">📖 Ebook</span>'
+    : '<span class="badge badge-audio">🎧 Audio</span>';
+  const statusBadge = b.status === 'completed'
+    ? '<span class="badge badge-done">✓ Done</span>'
+    : b.status === 'not_started'
+    ? '<span class="badge badge-not-started">Not started</span>'
+    : '';
+  const stars = [1,2,3,4,5].map(i =>
+    `<span class="star ${b.rating && i <= b.rating ? 'filled' : ''}" onclick="rateBook(${b.id},${i})" title="${i} star${i>1?'s':''}">★</span>`
+  ).join('');
+  const completedDate = b.completed_at
+    ? `<span class="badge-done" style="font-size:11px;color:var(--muted)">Finished ${new Date(b.completed_at).toLocaleDateString()}</span>`
+    : '';
+
+  return `<div class="book-card" id="card-${b.id}">
+    <div class="card-accent" style="background:${b.color}"></div>
+    <div class="card-body">
+      <div class="card-top">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">${typeBadge}${statusBadge}</div>
+        <div class="card-menu-wrap">
+          <button class="btn-icon" onclick="toggleMenu(event,${b.id})" title="Options">⋯</button>
+          <div class="card-menu" id="menu-${b.id}" style="display:none">
+            <button onclick="openLogSession(${b.id});closeAllMenus()">📝 Log Session</button>
+            <button onclick="openHistory(${b.id});closeAllMenus()">📋 History</button>
+            <button onclick="openEditBook(${b.id});closeAllMenus()">✏️ Edit Book</button>
+            <button onclick="deleteBook(${b.id});closeAllMenus()" class="danger">🗑️ Delete</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="book-title">${escHtml(b.title)}</div>
+        <div class="book-author">${escHtml(b.author)}</div>
+      </div>
+      <div class="stars">${stars}</div>
+      <div class="progress-section">
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" style="width:${pct}%;background:${b.color}"></div>
+        </div>
+        <div class="progress-info">
+          <span>${cur} of ${tot}</span>
+          <span class="progress-pct">${pct}%</span>
+        </div>
+        ${completedDate}
+      </div>
+      ${b.notes ? `<div class="book-notes">${escHtml(b.notes)}</div>` : ''}
+    </div>
+    <div class="card-footer">
+      <button class="btn btn-ghost btn-sm" onclick="openLogSession(${b.id})">+ Log Session</button>
+      <button class="btn btn-ghost btn-sm" onclick="openHistory(${b.id})">History</button>
+    </div>
+  </div>`;
+}
+
+// ── Modals ────────────────────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function handleOverlayClick(e, id) { if (e.target.id === id) closeModal(id); }
+
+function openAddBook() {
+  document.getElementById('bookId').value = '';
+  document.getElementById('bookForm').reset();
+  document.getElementById('bookModalTitle').textContent = 'Add Book';
+  document.getElementById('ratingGroup').style.display = 'none';
+  formRating = 0;
+  updateLengthLabel();
+  selectColorByValue('#6366f1');
+  openModal('bookModal');
+}
+
+function openEditBook(id) {
+  const b = books.find(x => x.id === id);
+  if (!b) return;
+  document.getElementById('bookId').value = b.id;
+  document.getElementById('bookTitle').value = b.title;
+  document.getElementById('bookAuthor').value = b.author;
+  document.getElementById('bookType').value = b.type;
+  document.getElementById('bookLength').value = b.total_length;
+  document.getElementById('bookProgress').value = b.current_progress;
+  document.getElementById('bookNotes').value = b.notes || '';
+  document.getElementById('bookModalTitle').textContent = 'Edit Book';
+  document.getElementById('ratingGroup').style.display = 'block';
+  formRating = b.rating || 0;
+  updateFormStars();
+  updateLengthLabel();
+  selectColorByValue(b.color || '#6366f1');
+  openModal('bookModal');
+}
+
+function openLogSession(id) {
+  const b = books.find(x => x.id === id);
+  if (!b) return;
+  document.getElementById('sessionBookId').value = id;
+  document.getElementById('sessionForm').reset();
+  document.getElementById('sessionAmountLabel').textContent =
+    b.type === 'audiobook' ? 'Minutes Listened' : 'Pages Read';
+  document.getElementById('sessionModalTitle').textContent = `Log — ${b.title}`;
+  document.getElementById('sessionDate').value = new Date().toISOString().slice(0,10);
+  openModal('sessionModal');
+}
+
+async function openHistory(id) {
+  const b = books.find(x => x.id === id);
+  if (!b) return;
+  historyBookId = id;
+  document.getElementById('historyModalTitle').textContent = `History — ${b.title}`;
+  await renderHistory(id, b.type);
+  openModal('historyModal');
+}
+
+async function renderHistory(id, type) {
+  const sessions = await api.get(`/api/books/${id}/sessions`);
+  const list = document.getElementById('sessionsList');
+  if (!sessions.length) {
+    list.innerHTML = '<div class="sessions-empty">No sessions logged yet.</div>';
+    return;
+  }
+  const unit = type === 'audiobook' ? 'min' : 'pages';
+  list.innerHTML = sessions.map(s => `
+    <div class="session-item">
+      <span class="session-date">${new Date(s.date+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</span>
+      <span class="session-amount">+${s.amount} ${unit}</span>
+      <span class="session-notes">${escHtml(s.notes || '')}</span>
+      <button class="btn-icon" style="font-size:13px;color:var(--danger)" onclick="deleteSession(${s.id},${id})" title="Delete session">✕</button>
+    </div>
+  `).join('');
+}
+
+// ── Submit handlers ───────────────────────────────────────────
+async function submitBook(e) {
+  e.preventDefault();
+  const id = document.getElementById('bookId').value;
+  const progress = parseInt(document.getElementById('bookProgress').value) || 0;
+  const length = parseInt(document.getElementById('bookLength').value);
+  const payload = {
+    title: document.getElementById('bookTitle').value.trim(),
+    author: document.getElementById('bookAuthor').value.trim(),
+    type: document.getElementById('bookType').value,
+    total_length: length,
+    current_progress: Math.min(progress, length),
+    notes: document.getElementById('bookNotes').value.trim(),
+    color: selectedColor,
+    rating: formRating || null,
+  };
+  if (progress >= length) {
+    payload.status = 'completed';
+    payload.completed_at = new Date().toISOString();
+  } else if (progress > 0) {
+    payload.status = 'reading';
+  }
+
+  let updated;
+  if (id) {
+    updated = await api.put(`/api/books/${id}`, payload);
+    books = books.map(b => b.id === parseInt(id) ? updated : b);
+    toast('Book updated', 'success');
+  } else {
+    const newBook = await api.post('/api/books', payload);
+    books.unshift(newBook);
+    toast('Book added', 'success');
+  }
+  closeModal('bookModal');
+  renderBooks();
+  loadStats();
+}
+
+async function submitSession(e) {
+  e.preventDefault();
+  const bookId = parseInt(document.getElementById('sessionBookId').value);
+  const amount = parseInt(document.getElementById('sessionAmount').value);
+  const date = document.getElementById('sessionDate').value;
+  const notes = document.getElementById('sessionNotes').value.trim();
+  const updated = await api.post(`/api/books/${bookId}/sessions`, { amount, date, notes });
+  books = books.map(b => b.id === bookId ? updated : b);
+  closeModal('sessionModal');
+  renderBooks();
+  loadStats();
+  toast('Session logged!', 'success');
+}
+
+async function deleteBook(id) {
+  if (!confirm('Delete this book and all its sessions?')) return;
+  await api.del(`/api/books/${id}`);
+  books = books.filter(b => b.id !== id);
+  renderBooks();
+  loadStats();
+  toast('Book deleted');
+}
+
+async function deleteSession(sessionId, bookId) {
+  await api.del(`/api/sessions/${sessionId}`);
+  toast('Session removed');
+  const b = books.find(x => x.id === bookId);
+  await renderHistory(bookId, b ? b.type : 'ebook');
+  await loadBooks();
+  await loadStats();
+}
+
+async function rateBook(id, rating) {
+  const b = books.find(x => x.id === id);
+  if (!b) return;
+  const newRating = b.rating === rating ? null : rating;
+  const updated = await api.put(`/api/books/${id}`, { rating: newRating });
+  books = books.map(x => x.id === id ? updated : x);
+  renderBooks();
+  loadStats();
+}
+
+// ── UI helpers ────────────────────────────────────────────────
+function toggleMenu(e, id) {
+  e.stopPropagation();
+  const menu = document.getElementById(`menu-${id}`);
+  const isOpen = menu.style.display === 'block';
+  closeAllMenus();
+  if (!isOpen) menu.style.display = 'block';
+}
+function closeAllMenus() {
+  document.querySelectorAll('.card-menu').forEach(m => m.style.display = 'none');
+}
+
+function updateLengthLabel() {
+  const type = document.getElementById('bookType').value;
+  const isAudio = type === 'audiobook';
+  document.getElementById('lengthLabel').textContent = isAudio ? 'Total Length (minutes) *' : 'Total Pages *';
+  document.getElementById('progressLabel').textContent = isAudio ? 'Progress (minutes)' : 'Current Progress';
+  document.getElementById('progressHint').textContent = isAudio ? 'Minutes already listened' : 'Pages already read';
+  document.getElementById('bookLength').placeholder = isAudio ? '540' : '412';
+}
+
+function selectColor(el) {
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedColor = el.dataset.color;
+}
+
+function selectColorByValue(color) {
+  selectedColor = color;
+  document.querySelectorAll('.color-swatch').forEach(s => {
+    s.classList.toggle('selected', s.dataset.color === color);
+  });
+}
+
+function setFormRating(v) {
+  formRating = v;
+  updateFormStars();
+}
+
+function updateFormStars() {
+  document.querySelectorAll('#formStars .star').forEach((s,i) => {
+    s.classList.toggle('filled', i < formRating);
+  });
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg, type = '') {
+  const c = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  c.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+init();
+</script>
+</body>
+</html>
